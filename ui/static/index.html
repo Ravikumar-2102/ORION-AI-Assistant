@@ -1,0 +1,472 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>O.R.I.O.N.</title>
+<style>
+:root{
+  --bg:#0a0614; --card:rgba(22,12,40,.68); --line:rgba(181,123,255,.24); --cyan:#b57bff; --cyan2:#d4a8ff;
+  --text:#f1e8ff; --dim:#a899c2; --warn:#ffb454; --bad:#ff6b81; --good:#5dffb0; --violet:#ff6bd6;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:14px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;overflow:hidden}
+#scene{position:fixed;inset:0;width:100%;height:100%;z-index:0}
+#app{position:relative;z-index:1;height:100%;display:flex;flex-direction:column;padding:14px 18px;gap:12px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{display:flex;align-items:center;gap:10px;letter-spacing:.18em}
+.brand b{font-size:18px;color:var(--cyan2);text-shadow:0 0 18px rgba(181,123,255,.55)}
+.brand small{color:var(--dim);letter-spacing:.04em}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--cyan);box-shadow:0 0 12px var(--cyan)}
+.pill{padding:5px 14px;border:1px solid var(--line);border-radius:99px;background:var(--card);font-size:12px;letter-spacing:.12em;text-transform:uppercase}
+.pill[data-state=listening]{color:var(--good);border-color:var(--good)}
+.pill[data-state=thinking]{color:var(--violet);border-color:var(--violet)}
+.pill[data-state=speaking]{color:var(--cyan2);border-color:var(--cyan2)}
+.badge{font-size:11px;color:var(--dim);border:1px solid var(--line);border-radius:6px;padding:3px 8px;margin-left:8px}
+main{flex:1;min-height:0;display:grid;grid-template-columns:270px 1fr 300px;gap:14px}
+aside,#center{min-height:0;display:flex;flex-direction:column;gap:12px}
+aside{overflow:auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.card h3{margin:0 0 8px;font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--cyan)}
+#center{justify-content:flex-end}
+#chat{max-height:48vh;overflow:auto;display:flex;flex-direction:column;gap:8px;padding-right:4px}
+.msg{padding:9px 13px;border-radius:12px;max-width:92%;white-space:pre-wrap;word-wrap:break-word;border:1px solid var(--line);background:var(--card);backdrop-filter:blur(10px)}
+.msg.user{align-self:flex-end;border-color:rgba(212,168,255,.5);background:rgba(70,30,110,.55)}
+.msg.system{align-self:center;color:var(--warn);border-color:rgba(255,180,84,.4);font-size:13px}
+.tool{align-self:flex-start;font:12px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--dim);border-left:2px solid var(--violet);padding:2px 10px}
+.bar{display:flex;gap:8px}
+.bar input{flex:1}
+input[type=text],input:not([type]){background:rgba(14,7,26,.85);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:11px 13px;font-size:14px;outline:none}
+input:focus{border-color:var(--cyan)}
+button{background:rgba(181,123,255,.1);border:1px solid var(--line);color:var(--cyan2);border-radius:10px;padding:9px 14px;font-size:13px;cursor:pointer}
+button:hover{background:rgba(181,123,255,.22)}
+button.primary{background:rgba(181,123,255,.25);color:#fff}
+#mic{font-size:17px;padding:8px 13px}
+#mic.on{background:rgba(93,255,176,.25);border-color:var(--good);color:var(--good)}
+#suggest{display:flex;flex-direction:column;gap:6px}
+.sug{display:flex;gap:8px;align-items:center;border:1px dashed var(--line);border-radius:10px;padding:6px 10px;font-size:13px}
+.sug span{flex:1}
+.row{display:flex;gap:6px;margin-top:8px}.row input{flex:1;min-width:0;padding:7px 10px;font-size:13px}
+.mem{display:flex;gap:6px;align-items:flex-start;padding:5px 0;border-bottom:1px solid rgba(181,123,255,.08);font-size:13px}
+.mem span{flex:1}.mem button{padding:1px 8px}
+.empty{color:var(--dim);font-size:13px}
+pre{margin:0;white-space:pre-wrap;word-break:break-word;font:12px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;color:#e6d4ff;max-height:30vh;overflow:auto}
+.meter{margin:7px 0}.meter label{display:flex;justify-content:space-between;color:var(--dim);font-size:12px}
+.meter div.b{height:6px;border-radius:4px;background:rgba(181,123,255,.12);overflow:hidden;margin-top:3px}
+.meter div.b i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--cyan),var(--good));transition:width .6s}
+.toggle{display:flex;justify-content:space-between;align-items:center;padding:4px 0;font-size:13px}
+#modal{position:fixed;inset:0;z-index:5;background:rgba(6,2,12,.72);display:none;align-items:center;justify-content:center}
+#modal.show{display:flex}
+#modal .box{width:min(520px,92vw);background:#120a22;border:1px solid var(--cyan);border-radius:14px;padding:18px;box-shadow:0 0 40px rgba(181,123,255,.25)}
+#modal h4{margin:0 0 10px;color:var(--warn);letter-spacing:.14em;font-size:12px;text-transform:uppercase}
+#modal pre{max-height:40vh;margin-bottom:14px}
+#modal .btns{display:flex;gap:10px;justify-content:flex-end}
+@media (max-width:1000px){ main{grid-template-columns:1fr} aside{max-height:none} html,body{overflow:auto} #chat{max-height:40vh} }
+</style>
+</head>
+<body>
+<canvas id="scene"></canvas>
+<div id="app">
+  <header>
+    <div class="brand"><span class="dot"></span><b id="name">O.R.I.O.N.</b><small id="model"></small></div>
+    <div><span class="badge" id="userBadge" style="margin-right:8px"></span><span class="pill" id="status" data-state="idle">Idle</span><span class="badge" id="modeBadge"></span></div>
+  </header>
+  <main>
+    <aside>
+      <section class="card">
+        <h3>Memory</h3>
+        <div id="memList"><div class="empty">No memories yet.</div></div>
+        <div class="row"><input id="memInput" placeholder="Add a memory"><button id="memAdd">+</button></div>
+      </section>
+      <section class="card">
+        <h3>Settings</h3>
+        <div class="toggle"><span>Speak replies</span><input type="checkbox" id="optSpeak"></div>
+        <div class="toggle"><span>Wake word "Orion"</span><input type="checkbox" id="optWake"></div>
+        <div class="row"><button id="btnNew">New session</button><button id="btnUnload">Unload models</button></div>
+      </section>
+    </aside>
+    <section id="center">
+      <div id="chat"></div>
+      <div id="suggest"></div>
+      <div class="bar">
+        <button id="mic" title="Speak">&#127908;</button>
+        <input id="input" placeholder="Type, or press the mic and speak in any language..." autocomplete="off">
+        <button id="send" class="primary">Send</button>
+        <button id="taskBtn" title="Plan and run a multi-step task">Task</button>
+        <button id="stop" title="Stop speaking">&#9632;</button>
+      </div>
+    </section>
+    <aside>
+      <section class="card"><h3>Task status</h3><pre id="taskLog">No task running.</pre></section>
+      <section class="card">
+        <h3>System</h3>
+        <div class="meter"><label><span>Memory free</span><span id="vMem">-</span></label><div class="b"><i id="bMem"></i></div></div>
+        <div class="meter"><label><span>Swap used</span><span id="vSwap">-</span></label><div class="b"><i id="bSwap"></i></div></div>
+        <div class="meter"><label><span>CPU load</span><span id="vLoad">-</span></label><div class="b"><i id="bLoad"></i></div></div>
+        <div class="meter"><label><span>Battery</span><span id="vBat">-</span></label><div class="b"><i id="bBat"></i></div></div>
+        <div class="meter"><label><span>Heat limit</span><span id="vHeat">-</span></label><div class="b"><i id="bHeat"></i></div></div>
+        <div class="empty" id="vModels"></div>
+      </section>
+    </aside>
+  </main>
+</div>
+<div id="modal"><div class="box"><h4>Permission needed</h4><pre id="modalText"></pre><div class="btns"><button id="deny">Deny</button><button id="allow" class="primary">Allow</button></div></div></div>
+
+<script type="module">
+import * as THREE from "/static/three.module.js";
+
+const TOKEN = "__TOKEN__";
+const $ = (id) => document.getElementById(id);
+let state = "idle";
+let micLevel = 0;
+let busy = false;
+let wakeOn = false;
+
+/* ---------- api ---------- */
+async function api(path, body) {
+  return fetch(path, { method: "POST", headers: { "Content-Type": "application/json", "X-Orion-Token": TOKEN }, body: JSON.stringify(body || {}) });
+}
+async function getJson(path) {
+  const r = await fetch(path, { headers: { "X-Orion-Token": TOKEN } });
+  return r.json();
+}
+async function stream(path, body, onEvent) {
+  const r = await api(path, body);
+  if (!r.ok) {
+    let msg = "Error " + r.status;
+    try { msg = (await r.json()).error || msg; } catch (e) {}
+    onEvent({ type: "error", message: msg });
+    return;
+  }
+  const reader = r.body.getReader();
+  const dec = new TextDecoder();
+  let buf = "";
+  for (;;) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    buf += dec.decode(value, { stream: true });
+    let i;
+    while ((i = buf.indexOf("\n\n")) >= 0) {
+      const chunk = buf.slice(0, i);
+      buf = buf.slice(i + 2);
+      if (chunk.startsWith("data: ")) {
+        try { onEvent(JSON.parse(chunk.slice(6))); } catch (e) {}
+      }
+    }
+  }
+}
+
+/* ---------- ui helpers ---------- */
+const LABELS = { idle: "Idle", listening: "Listening", thinking: "Thinking", speaking: "Speaking" };
+function setState(s) {
+  state = s;
+  const el = $("status");
+  el.dataset.state = s;
+  el.textContent = LABELS[s] || s;
+  $("mic").classList.toggle("on", s === "listening");
+}
+function addMsg(role, text) {
+  const d = document.createElement("div");
+  d.className = "msg " + role;
+  d.textContent = text;
+  $("chat").appendChild(d);
+  $("chat").scrollTop = $("chat").scrollHeight;
+  return d;
+}
+function addTool(ev) {
+  const d = document.createElement("div");
+  d.className = "tool";
+  const args = Object.entries(ev.args || {}).map(([k, v]) => k + "=" + v).join(", ");
+  const first = (ev.result || "").split("\n")[0];
+  d.textContent = "\u2699 " + ev.name + "(" + args + ") \u2192 " + first;
+  $("chat").appendChild(d);
+  $("chat").scrollTop = $("chat").scrollHeight;
+}
+function askPermission(ev) {
+  $("modalText").textContent = ev.prompt;
+  $("modal").classList.add("show");
+  const done = (ok) => {
+    $("modal").classList.remove("show");
+    api("/api/confirm", { id: ev.id, ok });
+    $("allow").onclick = null;
+    $("deny").onclick = null;
+  };
+  $("allow").onclick = () => done(true);
+  $("deny").onclick = () => done(false);
+}
+function showSuggestions(items) {
+  const box = $("suggest");
+  box.textContent = "";
+  items.forEach((it) => {
+    const row = document.createElement("div");
+    row.className = "sug";
+    const t = document.createElement("span");
+    t.textContent = "Remember: " + it.content;
+    const save = document.createElement("button");
+    save.textContent = "Save";
+    save.onclick = async () => { await api("/api/memory", { action: "add", kind: it.kind, text: it.content }); row.remove(); refreshState(); };
+    const no = document.createElement("button");
+    no.textContent = "Dismiss";
+    no.onclick = () => row.remove();
+    row.append(t, save, no);
+    box.appendChild(row);
+  });
+}
+
+/* ---------- actions ---------- */
+async function sendText(text, viaVoice) {
+  text = (text || "").trim();
+  if (!text || busy) return;
+  busy = true;
+  $("suggest").textContent = "";
+  addMsg("user", text);
+  const el = addMsg("assistant", "");
+  setState("thinking");
+  await stream("/api/chat", { text, speak: !!viaVoice }, (ev) => {
+    if (ev.type === "token") { el.textContent += ev.text; $("chat").scrollTop = $("chat").scrollHeight; if (viaVoice || $("optSpeak").checked) setState("speaking"); }
+    else if (ev.type === "tool") addTool(ev);
+    else if (ev.type === "confirm") askPermission(ev);
+    else if (ev.type === "suggest") showSuggestions(ev.items);
+    else if (ev.type === "error") addMsg("system", ev.message);
+  });
+  if (!el.textContent) el.remove();
+  busy = false;
+  setState("idle");
+  refreshState();
+}
+
+async function runTask(goal) {
+  goal = (goal || "").trim();
+  if (!goal || busy) return;
+  busy = true;
+  addMsg("user", "Task: " + goal);
+  $("taskLog").textContent = "";
+  setState("thinking");
+  await stream("/api/task", { goal }, (ev) => {
+    if (ev.type === "log") { $("taskLog").textContent += ev.text; $("taskLog").scrollTop = $("taskLog").scrollHeight; }
+    else if (ev.type === "confirm") askPermission(ev);
+    else if (ev.type === "done" && ev.report) addMsg("assistant", ev.report);
+    else if (ev.type === "error") addMsg("system", ev.message);
+  });
+  busy = false;
+  setState("idle");
+  refreshState();
+}
+
+async function listenOnce() {
+  if (busy) return null;
+  setState("listening");
+  let heard = "";
+  await stream("/api/listen", {}, (ev) => {
+    if (ev.type === "level") micLevel = ev.v;
+    else if (ev.type === "text") heard = ev.text;
+    else if (ev.type === "error") addMsg("system", ev.message);
+  });
+  micLevel = 0;
+  setState("idle");
+  return heard;
+}
+
+async function micClick() {
+  const text = await listenOnce();
+  if (text) sendText(text, true);
+  else if (text === "") addMsg("system", "Heard nothing.");
+}
+
+async function wakeLoop() {
+  while (wakeOn) {
+    if (busy) { await new Promise((r) => setTimeout(r, 500)); continue; }
+    let woke = null;
+    await stream("/api/wake", {}, (ev) => {
+      if (ev.type === "woke") woke = ev.text || "";
+      else if (ev.type === "error") { addMsg("system", ev.message); wakeOn = false; $("optWake").checked = false; }
+    });
+    if (woke === null) { await new Promise((r) => setTimeout(r, 800)); continue; }
+    if (woke) await sendText(woke, true);
+    else { const t = await listenOnce(); if (t) await sendText(t, true); }
+  }
+}
+
+async function refreshState() {
+  try {
+    const s = await getJson("/api/state");
+    $("name").textContent = s.name;
+    if (s.user) { $("userBadge").textContent = "Welcome, " + s.user; document.title = s.name + " \u00b7 " + s.user; }
+    $("model").textContent = s.model;
+    $("modeBadge").textContent = s.mode === "extended" ? "Extended access" : "Standard access";
+    $("optSpeak").checked = s.speak_replies;
+    const list = $("memList");
+    list.textContent = "";
+    if (!s.memories.length) { const e = document.createElement("div"); e.className = "empty"; e.textContent = "No memories yet."; list.appendChild(e); }
+    s.memories.forEach((m) => {
+      const row = document.createElement("div");
+      row.className = "mem";
+      const t = document.createElement("span");
+      t.textContent = m.content;
+      const del = document.createElement("button");
+      del.textContent = "\u00d7";
+      del.title = "Delete";
+      del.onclick = async () => { await api("/api/memory", { action: "delete", id: m.id }); refreshState(); };
+      row.append(t, del);
+      list.appendChild(row);
+    });
+    if (!s.ollama) addMsg("system", "Ollama is not running. Open the Ollama app.");
+  } catch (e) {}
+}
+
+function meter(idBar, idVal, pct, text) {
+  $(idBar).style.width = Math.max(0, Math.min(100, pct)) + "%";
+  $(idVal).textContent = text;
+}
+async function refreshSystem() {
+  try {
+    const s = await getJson("/api/system");
+    if (s.memory_free_pct != null) meter("bMem", "vMem", s.memory_free_pct, s.memory_free_pct + "%");
+    if (s.swap_used_gb != null) meter("bSwap", "vSwap", (s.swap_used_gb / 8) * 100, s.swap_used_gb + " GB");
+    if (s.load != null) meter("bLoad", "vLoad", (s.load / (s.cores || 8)) * 100, s.load);
+    if (s.battery_pct != null) meter("bBat", "vBat", s.battery_pct, s.battery_pct + "%" + (s.charging ? " charging" : ""));
+    meter("bHeat", "vHeat", s.cpu_speed_limit, s.cpu_speed_limit + "%");
+    $("vModels").textContent = s.models.length ? "Loaded: " + s.models.map((m) => m.name + " " + m.gb + " GB").join(", ") : "No model loaded";
+    if (s.speaking && state === "idle") setState("speaking");
+    else if (!s.speaking && state === "speaking" && !busy) setState("idle");
+  } catch (e) {}
+}
+
+/* ---------- events ---------- */
+$("send").onclick = () => { const v = $("input").value; $("input").value = ""; sendText(v, false); };
+$("input").addEventListener("keydown", (e) => { if (e.key === "Enter") $("send").click(); });
+$("taskBtn").onclick = () => { const v = $("input").value; $("input").value = ""; runTask(v); };
+$("mic").onclick = micClick;
+$("stop").onclick = () => { api("/api/stop"); wakeOn = false; $("optWake").checked = false; };
+$("memAdd").onclick = async () => { const v = $("memInput").value.trim(); if (!v) return; $("memInput").value = ""; await api("/api/memory", { action: "add", kind: "fact", text: v }); refreshState(); };
+$("memInput").addEventListener("keydown", (e) => { if (e.key === "Enter") $("memAdd").click(); });
+$("optSpeak").onchange = () => api("/api/settings", { speak_replies: $("optSpeak").checked });
+$("optWake").onchange = () => { wakeOn = $("optWake").checked; if (wakeOn) wakeLoop(); else api("/api/stop"); };
+$("btnNew").onclick = async () => { await api("/api/new"); $("chat").textContent = ""; };
+$("btnUnload").onclick = async () => { await api("/api/unload"); refreshSystem(); };
+
+/* ---------- 3D orb ---------- */
+try {
+  const canvas = $("scene");
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 100);
+  camera.position.z = 7;
+  const group = new THREE.Group();
+  group.position.y = 0.9;
+  scene.add(group);
+
+  const N = 2800;
+  const pos = new Float32Array(N * 3);
+  const seeds = new Float32Array(N);
+  const golden = Math.PI * (3 - Math.sqrt(5));
+  for (let i = 0; i < N; i++) {
+    const y = 1 - (i / (N - 1)) * 2;
+    const r = Math.sqrt(1 - y * y);
+    const th = golden * i;
+    pos[i * 3] = Math.cos(th) * r * 1.6;
+    pos[i * 3 + 1] = y * 1.6;
+    pos[i * 3 + 2] = Math.sin(th) * r * 1.6;
+    seeds[i] = Math.random();
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute("seed", new THREE.Float32BufferAttribute(seeds, 1));
+  const uniforms = { uTime: { value: 0 }, uAmp: { value: 0.06 }, uSize: { value: 1.0 }, uColor: { value: new THREE.Color("#b57bff") } };
+  const mat = new THREE.ShaderMaterial({
+    uniforms, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    vertexShader: `
+      uniform float uTime; uniform float uAmp; uniform float uSize;
+      attribute float seed; varying float vA;
+      void main(){
+        vec3 p = position;
+        float w = sin(uTime*1.5 + seed*6.2831 + p.y*2.0)*0.5+0.5;
+        p += normalize(p)*w*uAmp;
+        vec4 mv = modelViewMatrix*vec4(p,1.0);
+        gl_PointSize = uSize*(1.0+w*0.6)*(34.0/-mv.z);
+        gl_Position = projectionMatrix*mv;
+        vA = 0.45+0.55*w;
+      }`,
+    fragmentShader: `
+      uniform vec3 uColor; varying float vA;
+      void main(){
+        vec2 c = gl_PointCoord-0.5; float d = length(c);
+        if(d>0.5) discard;
+        gl_FragColor = vec4(uColor, smoothstep(0.5,0.0,d)*vA);
+      }`,
+  });
+  group.add(new THREE.Points(geo, mat));
+
+  const coreMat = new THREE.LineBasicMaterial({ color: 0xb57bff, transparent: true, opacity: 0.7 });
+  const core = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.IcosahedronGeometry(0.75, 1)), coreMat);
+  group.add(core);
+
+  const rings = [];
+  [[2.25, 0.012, 0.9, 0.3], [2.55, 0.008, 1.9, 0.9], [2.0, 0.008, 0.3, 1.5]].forEach(([r, tube, rx, ry]) => {
+    const m = new THREE.MeshBasicMaterial({ color: 0xb57bff, transparent: true, opacity: 0.45 });
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(r, tube, 8, 160), m);
+    ring.rotation.set(rx, ry, 0);
+    group.add(ring);
+    rings.push(ring);
+  });
+
+  const PRESETS = {
+    idle: { amp: 0.06, spin: 0.12, ring: 0.15, color: "#b57bff" },
+    listening: { amp: 0.12, spin: 0.25, ring: 0.4, color: "#5dffb0" },
+    thinking: { amp: 0.14, spin: 1.1, ring: 2.2, color: "#ff6bd6" },
+    speaking: { amp: 0.2, spin: 0.45, ring: 0.8, color: "#d4a8ff" },
+  };
+  const cur = { amp: 0.06, spin: 0.12, ring: 0.15 };
+  const curColor = new THREE.Color("#b57bff");
+  const tgtColor = new THREE.Color();
+  let mx = 0;
+  window.addEventListener("mousemove", (e) => { mx = (e.clientX / window.innerWidth - 0.5) * 2; });
+
+  function resize() {
+    const w = window.innerWidth, h = window.innerHeight;
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+  }
+  window.addEventListener("resize", resize);
+  resize();
+
+  const clock = new THREE.Clock();
+  function frame() {
+    const dt = Math.min(clock.getDelta(), 0.05);
+    const t = clock.elapsedTime;
+    const p = PRESETS[state] || PRESETS.idle;
+    let amp = p.amp;
+    if (state === "listening") amp += micLevel * 0.8;
+    if (state === "speaking") amp += (Math.sin(t * 9) * 0.5 + 0.5) * 0.12;
+    const k = 1 - Math.exp(-dt * 4);
+    cur.amp += (amp - cur.amp) * k;
+    cur.spin += (p.spin - cur.spin) * k;
+    cur.ring += (p.ring - cur.ring) * k;
+    tgtColor.set(p.color);
+    curColor.lerp(tgtColor, k);
+    uniforms.uAmp.value = cur.amp;
+    uniforms.uTime.value = t;
+    uniforms.uColor.value.copy(curColor);
+    coreMat.color.copy(curColor);
+    group.rotation.y += cur.spin * dt;
+    core.rotation.x -= cur.spin * 0.6 * dt;
+    rings.forEach((r, i) => { r.rotation.z += cur.ring * dt * (i % 2 ? -1 : 1) * (0.6 + i * 0.3); r.material.color.copy(curColor); });
+    camera.position.x += (mx * 0.6 - camera.position.x) * 0.04;
+    camera.lookAt(0, 0.3, 0);
+    renderer.render(scene, camera);
+    requestAnimationFrame(frame);
+  }
+  frame();
+} catch (e) {
+  const c = document.getElementById("scene");
+  if (c) c.style.display = "none";
+}
+
+refreshState();
+refreshSystem();
+setInterval(refreshSystem, 3000);
+</script>
+</body>
+</html>
