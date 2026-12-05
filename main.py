@@ -15,7 +15,7 @@ from core.agent import Agent
 from core.llm import LLM, OllamaError
 from core.toolloop import run_turn
 from memory.extractor import extract_memories
-from memory.store import Store
+from memory.store import Store 
 from memory.vectors import VectorMemory
 from permissions.policy import Policy
 from tools import apps, browser, computer, docs, files, power, project, system
